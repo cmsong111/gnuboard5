@@ -226,7 +226,9 @@ if (count($file_copy)) {
                          bf_type = '{$file_copy[$i]['bf_type']}',
                          bf_datetime = '{$file_copy[$i]['bf_datetime']}' ";
 
-        sql_query($sql, false);
+        if (!g5_copy_board_attachment_record($file_copy[$i], $sql, false)) {
+            alert('첨부파일 정보를 복사하지 못했습니다. 대상 게시판을 확인해 주십시오.');
+        }
     }
 }
 

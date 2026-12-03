@@ -1,6 +1,8 @@
 services:
   web:
-    build: .devcontainer
+    build:
+      context: .
+      dockerfile: .devcontainer/Dockerfile
     command:
       - sh
       - -ec
@@ -11,6 +13,11 @@ services:
       G5_DOMAIN: "http://127.0.0.1:${GNUBOARD_WEB_PORT:-8080}"
       G5_SMTP: mailpit
       G5_SMTP_PORT: "1025"
+      G5_ATTACHMENT_S3_BUCKET: "${GNUBOARD_S3_BUCKET:-gnuboard-dev}"
+      G5_ATTACHMENT_S3_ENDPOINT: "http://s3:8333"
+      G5_ATTACHMENT_S3_PUBLIC_ENDPOINT: "http://127.0.0.1:${GNUBOARD_S3_PORT:-8333}"
+      G5_ATTACHMENT_S3_ACCESS_KEY: "${GNUBOARD_S3_ACCESS_KEY:-gnuboard-dev}"
+      G5_ATTACHMENT_S3_SECRET_KEY: "${GNUBOARD_S3_SECRET_KEY:-gnuboard-dev-secret}"
     ports:
       - "127.0.0.1:${GNUBOARD_WEB_PORT:-8080}:80"
     volumes:
@@ -20,6 +27,8 @@ services:
       db:
         condition: service_healthy
       mailpit:
+        condition: service_healthy
+      s3:
         condition: service_healthy
 
   db:
@@ -45,6 +54,62 @@ services:
     ports:
       - "127.0.0.1:${GNUBOARD_MAILPIT_PORT:-8025}:8025"
 
+  s3:
+    image: chrislusf/seaweedfs:4.56
+    command:
+      - mini
+      - -dir=/data
+      - -admin.allowInsecureBind=false
+      - "-s3.allowedOrigins=http://127.0.0.1:${GNUBOARD_WEB_PORT:-8080}"
+    environment:
+      AWS_ACCESS_KEY_ID: "${GNUBOARD_S3_ACCESS_KEY:-gnuboard-dev}"
+      AWS_SECRET_ACCESS_KEY: "${GNUBOARD_S3_SECRET_KEY:-gnuboard-dev-secret}"
+      S3_BUCKET: "${GNUBOARD_S3_BUCKET:-gnuboard-dev}"
+      WEED_ADMIN_USER: admin
+      WEED_ADMIN_PASSWORD: "${GNUBOARD_S3_ADMIN_PASSWORD:-gnuboard-dev-s3-admin}"
+      WEED_ADMIN_READONLY_USER: viewer
+      WEED_ADMIN_READONLY_PASSWORD: "${GNUBOARD_S3_VIEWER_PASSWORD:-gnuboard-dev-s3-viewer}"
+    ports:
+      - "127.0.0.1:${GNUBOARD_S3_PORT:-8333}:8333"
+      - "127.0.0.1:${GNUBOARD_S3_ADMIN_PORT:-12535}:12535"
+      - "9333:9333"
+      - "7333:7333"
+    volumes:
+      - s3-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/readyz"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: "${GNUBOARD_KEYCLOAK_ADMIN:-admin}"
+      KC_BOOTSTRAP_ADMIN_PASSWORD: "${GNUBOARD_KEYCLOAK_PASSWORD:-gnuboard-dev-admin}"
+      KC_HOSTNAME: "http://127.0.0.1:${GNUBOARD_KEYCLOAK_PORT:-8081}"
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "127.0.0.1:${GNUBOARD_KEYCLOAK_PORT:-8081}:8080"
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - |
+          { printf 'HEAD /health/ready HTTP/1.0\r\n\r\n' >&0; grep -q ' 200 '; } 0<>/dev/tcp/127.0.0.1/9000
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 45s
+
 volumes:
   gnuboard-data:
   db-data:
+  s3-data:
+  keycloak-data:

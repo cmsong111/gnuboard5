@@ -149,6 +149,7 @@ while ($row = sql_fetch_array($result))
                 for ($k=0; $row3 = sql_fetch_array($result3); $k++)
                 {
                     $copy_file_name = '';
+                    $shared_attachment = run_replace('board_attachment_shared', false, $row3);
                     
                     if ($row3['bf_file'])
                     {
@@ -157,7 +158,7 @@ while ($row = sql_fetch_array($result))
 
                         $copy_file_name = $row3['bf_file'];
 
-                        if($bo_table === $move_bo_table){
+                        if(!$shared_attachment && $bo_table === $move_bo_table){
                             if(preg_match('/_copy(\d+)?_(\d+)_/', $copy_file_name, $match)){
 
                                 $number = isset($match[1]) ? (int) $match[1] : 0;
@@ -168,7 +169,7 @@ while ($row = sql_fetch_array($result))
                             }
                         }
 
-                        $is_exist_file = is_file($src_dir.'/'.$row3['bf_file']) && file_exists($src_dir.'/'.$row3['bf_file']);
+                        $is_exist_file = !$shared_attachment && is_file($src_dir.'/'.$row3['bf_file']);
                         if( $is_exist_file ){
                             @copy($src_dir.'/'.$row3['bf_file'], $dst_dir.'/'.$copy_file_name);
                             @chmod($dst_dir.'/'.$row3['bf_file'], G5_FILE_PERMISSION);
@@ -193,9 +194,11 @@ while ($row = sql_fetch_array($result))
                                      bf_height = '{$row3['bf_height']}',
                                      bf_type = '{$row3['bf_type']}',
                                      bf_datetime = '{$row3['bf_datetime']}' ";
-                    sql_query($sql);
+                    if (!g5_copy_board_attachment_record($row3, $sql)) {
+                        alert('첨부파일 정보를 복사하지 못했습니다. 원본 게시물의 첨부를 확인해 주십시오.');
+                    }
 
-                    if ($sw == 'move' && $row3['bf_file'])
+                    if ($sw == 'move' && $row3['bf_file'] && !$shared_attachment)
                         $save[$cnt]['bf_file'][$k] = $src_dir.'/'.$row3['bf_file'];
                 }
 
@@ -272,7 +275,7 @@ if ($sw == 'move')
 
         sql_query(" delete from $write_table where wr_parent = '{$save[$i]['wr_id']}' ");
         sql_query(" delete from {$g5['board_new_table']} where bo_table = '$bo_table' and wr_id = '{$save[$i]['wr_id']}' ");
-        sql_query(" delete from {$g5['board_file_table']} where bo_table = '$bo_table' and wr_id = '{$save[$i]['wr_id']}' ");
+        g5_delete_board_attachments($bo_table, $save[$i]['wr_id'], false);
     }
 
     // 공지사항이 이동되는 경우의 처리 begin

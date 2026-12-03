@@ -495,10 +495,6 @@ if($w == 'u') {
         alert('첨부파일을 '.number_format($board['bo_upload_count']).'개 이하로 업로드 해주십시오.');
 }
 
-// 디렉토리가 없다면 생성합니다. (퍼미션도 변경하구요.)
-@mkdir(G5_DATA_PATH.'/file/'.$bo_table, G5_DIR_PERMISSION);
-@chmod(G5_DATA_PATH.'/file/'.$bo_table, G5_DIR_PERMISSION);
-
 // 가변 파일 업로드
 $file_upload_msg = '';
 $upload = array();
@@ -522,24 +518,8 @@ if(isset($_FILES['bf_file']['name']) && is_array($_FILES['bf_file']['name'])) {
         $upload[$i]['thumburl'] = '';
         $upload[$i]['storage'] = '';
 
-        // 삭제에 체크가 되어있다면 파일을 삭제합니다.
-        if (isset($_POST['bf_file_del'][$i]) && $_POST['bf_file_del'][$i]
-            && !is_uploaded_file($_FILES['bf_file']['tmp_name'][$i])) {
-            $upload[$i]['del_check'] = true;
-
-            $row = sql_fetch(" select * from {$g5['board_file_table']} where bo_table = '{$bo_table}' and wr_id = '{$wr_id}' and bf_no = '{$i}' ");
-
-            $delete_file = run_replace('delete_file_path', G5_DATA_PATH.'/file/'.$bo_table.'/'.str_replace('../', '', $row['bf_file']), $row);
-            if( file_exists($delete_file) ){
-                @unlink($delete_file);
-            }
-            // 썸네일삭제
-            if(preg_match("/\.({$config['cf_image_extension']})$/i", $row['bf_file'])) {
-                delete_board_thumbnail($bo_table, $row['bf_file']);
-            }
-        }
-        else
-            $upload[$i]['del_check'] = false;
+        $upload[$i]['del_check'] = !empty($_POST['bf_file_del'][$i])
+            && !is_uploaded_file($_FILES['bf_file']['tmp_name'][$i]);
 
         $tmp_file  = $_FILES['bf_file']['tmp_name'][$i];
         $filesize  = $_FILES['bf_file']['size'][$i];
@@ -574,46 +554,22 @@ if(isset($_FILES['bf_file']['name']) && is_array($_FILES['bf_file']['name'])) {
             // image type
             if ( preg_match("/\.({$config['cf_image_extension']})$/i", $filename) ||
                  preg_match("/\.({$config['cf_flash_extension']})$/i", $filename) ) {
-                if ($timg['2'] < 1 || $timg['2'] > 18)
+                if (empty($timg[2]) || $timg[2] > 18)
                     continue;
             }
             //=================================================================
 
             $upload[$i]['image'] = $timg;
 
-            // 새 파일 저장이 성공한 뒤에만 기존 첨부파일을 삭제합니다.
-            $stored_file = g5_store_attachment($tmp_file, $filename, G5_DATA_PATH.'/file/'.$bo_table);
-            if ($stored_file === false) {
-                $file_upload_msg .= '"'.$filename.'" 파일을 안전하게 저장할 수 없습니다. 서버의 난수 소스와 저장 경로를 확인해 주십시오.\n';
+            $stored = run_replace('store_board_attachment', null, $tmp_file, $filename, $board);
+            if (!is_array($stored) || empty($stored['file']) || ($stored['storage'] ?? '') !== 'gnuboard_s3') {
+                $file_upload_msg .= '"'.$filename.'" 파일을 저장하지 못했습니다. 저장소 설정을 확인해 주십시오.\\n';
                 continue;
             }
             $upload[$i]['source'] = $filename;
             $upload[$i]['filesize'] = $filesize;
-            $upload[$i]['file'] = $stored_file;
-            $dest_file = G5_DATA_PATH.'/file/'.$bo_table.'/'.$stored_file;
-
-            // 4.00.11 - 글답변에서 파일 업로드시 원글의 파일이 삭제되는 오류를 수정
-            if ($w == 'u') {
-                // 존재하는 파일이 있다면 삭제합니다.
-                $row = sql_fetch(" select * from {$g5['board_file_table']} where bo_table = '$bo_table' and wr_id = '$wr_id' and bf_no = '$i' ");
-                
-                if(isset($row['bf_file']) && $row['bf_file']){
-                    $delete_file = run_replace('delete_file_path', G5_DATA_PATH.'/file/'.$bo_table.'/'.str_replace('../', '', $row['bf_file']), $row);
-                    if( file_exists($delete_file) ){
-                        @unlink(G5_DATA_PATH.'/file/'.$bo_table.'/'.$row['bf_file']);
-                    }
-                    // 이미지파일이면 썸네일삭제
-                    if(preg_match("/\.({$config['cf_image_extension']})$/i", $row['bf_file'])) {
-                        delete_board_thumbnail($bo_table, $row['bf_file']);
-                    }
-                }
-            }
-
-            // 올라간 파일의 퍼미션을 변경합니다.
-            chmod($dest_file, G5_FILE_PERMISSION);
-
-            $dest_file = run_replace('write_update_upload_file', $dest_file, $board, $wr_id, $w);
-            $upload[$i] = run_replace('write_update_upload_array', $upload[$i], $dest_file, $board, $wr_id, $w);
+            $upload[$i]['file'] = $stored['file'];
+            $upload[$i]['storage'] = $stored['storage'];
         }
     }   // end for
 }   // end if
@@ -628,13 +584,16 @@ for ($i=0; $i<$upload_cnt; $i++)
     $bf_height = isset($upload[$i]['image'][1]) ? (int) $upload[$i]['image'][1] : 0;
     $bf_type = isset($upload[$i]['image'][2]) ? (int) $upload[$i]['image'][2] : 0;
 
-    $row = sql_fetch(" select count(*) as cnt from {$g5['board_file_table']} where bo_table = '{$bo_table}' and wr_id = '{$wr_id}' and bf_no = '{$i}' ");
-    if ($row['cnt'])
+    $row = sql_fetch(" select * from {$g5['board_file_table']} where bo_table = '{$bo_table}' and wr_id = '{$wr_id}' and bf_no = '{$i}' ");
+    $saved = true;
+    if (isset($row['bf_no']))
     {
         // 삭제에 체크가 있거나 파일이 있다면 업데이트를 합니다.
         // 그렇지 않다면 내용만 업데이트 합니다.
         if ($upload[$i]['del_check'] || $upload[$i]['file'])
         {
+            $old_file = sql_real_escape_string($row['bf_file']);
+            $old_storage = sql_real_escape_string($row['bf_storage']);
             $sql = " update {$g5['board_file_table']}
                         set bf_source = '{$upload[$i]['source']}',
                              bf_file = '{$upload[$i]['file']}',
@@ -649,8 +608,11 @@ for ($i=0; $i<$upload_cnt; $i++)
                              bf_datetime = '".G5_TIME_YMDHIS."'
                       where bo_table = '{$bo_table}'
                                 and wr_id = '{$wr_id}'
-                                and bf_no = '{$i}' ";
-            sql_query($sql);
+                                and bf_no = '{$i}' and bf_file = '$old_file' and bf_storage = '$old_storage' ";
+            $saved = sql_query($sql, false) && get_sql_affected_rows() > 0;
+            if ($saved && ($row['bf_file'] !== $upload[$i]['file'] || $row['bf_storage'] !== $upload[$i]['storage'])) {
+                g5_unlink_board_attachment($row);
+            }
         }
         else
         {
@@ -680,9 +642,12 @@ for ($i=0; $i<$upload_cnt; $i++)
                          bf_height = '".$bf_height."',
                          bf_type = '".$bf_type."',
                          bf_datetime = '".G5_TIME_YMDHIS."' ";
-        sql_query($sql);
-
-        run_event('write_update_file_insert', $bo_table, $wr_id, $upload[$i], $w);
+        $saved = sql_query($sql, false);
+        if ($saved) run_event('write_update_file_insert', $bo_table, $wr_id, $upload[$i], $w);
+    }
+    if (!$saved) {
+        g5_unlink_board_attachment(array('bo_table' => $bo_table, 'bf_file' => $upload[$i]['file'], 'bf_storage' => $upload[$i]['storage']));
+        $file_upload_msg .= '첨부파일 정보를 저장하지 못했습니다. 다시 시도해 주십시오.\\n';
     }
 }
 

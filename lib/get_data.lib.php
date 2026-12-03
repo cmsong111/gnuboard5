@@ -290,7 +290,7 @@ function get_thumbnail_find_cache($bo_table, $wr_id, $wr_key){
     if( $cache_content = g5_latest_cache_data($bo_table, array(), $wr_id) ){
         if( $wr_key === 'content' ){
             return $cache_content;
-        } else if ( $wr_key === 'file' && isset($cache_content['first_file_thumb']) ){
+        } else if ( $wr_key === 'file' && isset($cache_content['first_file_thumb']['bf_storage']) ){
             return $cache_content['first_file_thumb'];
         }
     }
@@ -300,7 +300,7 @@ function get_thumbnail_find_cache($bo_table, $wr_id, $wr_key){
         return get_write($write_table, $wr_id, true);
     }
 
-    return get_board_file_db($bo_table, $wr_id, 'bf_file, bf_content', "and bf_type in (1, 2, 3, 18) ", true);
+    return get_board_file_db($bo_table, $wr_id, 'bo_table, wr_id, bf_no, bf_file, bf_content, bf_storage, bf_type', "and bf_type in (1, 2, 3, 18) ", true);
 }
 
 function get_write_table_name($bo_table){

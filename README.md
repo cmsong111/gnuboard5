@@ -49,10 +49,43 @@ PHP 이미지에는 DB 연결용 `mysqli`, 캡차와 썸네일용 GD, 이미지 
 
 처음 접속하면 **그누보드5 설치하기**를 누릅니다. DB 호스트는 `db`, 사용자·비밀번호·DB 이름은 각각 `gnuboard`를 입력하고 최고관리자 계정을 설정합니다. 앱의 SMTP와 메일 링크에 사용할 사이트 주소는 자동으로 설정됩니다. 설치 후 비밀번호 찾기 메일 등을 보내 Mailpit에서 확인할 수 있습니다.
 
-호스트 포트가 이미 사용 중이면 저장소 루트의 `.env`에 `GNUBOARD_WEB_PORT=8081`, `GNUBOARD_DB_PORT=3307`, `GNUBOARD_MAILPIT_PORT=8026`처럼 필요한 값만 지정한 뒤 다시 실행합니다.
+호스트 포트가 이미 사용 중이면 저장소 루트의 `.env`에 `GNUBOARD_WEB_PORT=8082`, `GNUBOARD_DB_PORT=3307`, `GNUBOARD_MAILPIT_PORT=8026`처럼 필요한 값만 지정한 뒤 다시 실행합니다.
 
 소스 수정은 컨테이너에 바로 반영됩니다. 설치 설정과 업로드 파일은 `gnuboard-data` 볼륨에, DB는 `db-data` 볼륨에 저장됩니다. `docker compose down`으로 종료해도 두 볼륨은 유지됩니다.
 PHP 8.5 계열의 최신 패치로 갱신하려면 `docker compose build --pull web`과 `docker compose up -d`를 차례대로 실행합니다.
+
+개발용 PHP의 업로드 한도는 파일당 100MB, 요청당 210MB입니다. 일반 회원의 파일당 한도는 게시판 설정도 적용하므로, 100MB를 허용할 게시판의 **파일 업로드 용량**에 `104857600` 바이트를 입력합니다.
+
+### S3 및 Keycloak 개발 서비스
+
+첨부파일 및 OIDC 개발 서비스를 따로 시작하려면 Compose 서비스 이름을 지정합니다.
+
+```bash
+docker compose up -d --wait s3 keycloak
+```
+
+| Compose 서비스 | 서비스 | 호스트에서 접속 | Compose 내부 주소 |
+|---|---|---|---|
+| `s3` | SeaweedFS 4.56 S3 API | http://127.0.0.1:8333 | `http://s3:8333` |
+| `s3` | SeaweedFS 파일 관리 | [버킷 목록](http://127.0.0.1:12535/object-store/buckets) | `http://s3:12535` |
+| `keycloak` | Keycloak 26.8.2 | [관리 콘솔](http://127.0.0.1:8081/admin/) | `http://keycloak:8080` |
+
+- **S3**는 `gnuboard-dev` 버킷을 생성합니다. 기본 액세스 키는 `gnuboard-dev`, 비밀 키는 `gnuboard-dev-secret`입니다. SDK에는 SigV4와 경로 방식 주소 지정(path-style)을 설정합니다. 브라우저에서 사용할 서명 URL에는 호스트의 S3 주소를 사용합니다. 기본 브라우저 허용 출처는 그누보드 접속 주소입니다.
+- **SeaweedFS 파일 관리**는 읽기 전용 계정 `viewer`와 비밀번호 `gnuboard-dev-s3-viewer`로 로그인합니다. **Object Store → Buckets → gnuboard-dev**에서 `g5_attachments` 폴더를 찾을 수 있습니다. 관리 작업은 `admin` / `gnuboard-dev-s3-admin` 계정을 사용합니다. 포트와 비밀번호는 `.env`의 `GNUBOARD_S3_ADMIN_PORT`, `GNUBOARD_S3_VIEWER_PASSWORD`, `GNUBOARD_S3_ADMIN_PASSWORD`로 지정합니다.
+- **Keycloak** 최초 관리자 계정은 `admin`, 비밀번호는 `gnuboard-dev-admin`입니다. 관리 콘솔에서 개발용 realm과 OIDC 클라이언트를 등록할 수 있습니다. 브라우저가 사용하는 주소는 호스트 주소이며, PHP 컨테이너에서는 내부 주소로 OIDC 메타데이터를 조회할 수 있습니다.
+- 포트는 `.env`의 `GNUBOARD_S3_PORT`, `GNUBOARD_KEYCLOAK_PORT`로 지정합니다. 기본 버킷과 개발 자격 증명은 `GNUBOARD_S3_BUCKET`, `GNUBOARD_S3_ACCESS_KEY`, `GNUBOARD_S3_SECRET_KEY`, `GNUBOARD_KEYCLOAK_ADMIN`, `GNUBOARD_KEYCLOAK_PASSWORD`로 지정합니다. Keycloak 관리자 초기값은 새 데이터 볼륨의 첫 실행에 적용됩니다.
+
+두 서비스 모두 로컬 개발용입니다. 객체는 `s3-data`에, Keycloak의 개발용 DB와 realm 설정은 `keycloak-data`에 보관합니다.
+
+### 게시판 첨부파일 S3 연동
+
+이 개발환경의 모든 게시판에서 새 첨부파일을 S3에 저장합니다. 개발 이미지에 PHP용 AWS SDK가 포함되며, 웹 서비스 시작 시 S3 상태를 확인합니다.
+
+```bash
+docker compose up -d --build web
+```
+
+새 첨부파일은 PHP의 기존 업로드 제한과 이미지 검사를 거쳐 비공개 버킷에 저장됩니다. 다운로드는 그누보드 권한 확인 후 5분 서명 URL로 연결됩니다. 기본·갤러리 게시판의 글 상세 화면에서는 첨부 이미지를 기본 이미지 영역에 보여 주고, 하단 첨부파일 목록에도 다운로드 링크를 표시합니다. 로컬에 있는 기존 첨부와 에디터 이미지는 현재 저장 경로를 이용합니다. 운영 설정과 전환 범위는 [S3 플러그인 안내](plugin/board-s3/README.md)를 확인하십시오.
 
 ## 설치
 

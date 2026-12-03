@@ -1,0 +1,12 @@
+**
+!.devcontainer/
+.devcontainer/**
+!.devcontainer/Dockerfile
+!.devcontainer/gnuboard.conf
+!.devcontainer/uploads.ini
+!plugin/
+plugin/**
+!plugin/board-s3/
+plugin/board-s3/**
+!plugin/board-s3/composer.json
+!plugin/board-s3/composer.lock

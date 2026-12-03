@@ -65,3 +65,48 @@ function g5_store_attachment($tmp_file, $filename, $directory)
 
     return false;
 }
+
+function g5_unlink_board_attachment($file, $unlink_local = true)
+{
+    global $config;
+
+    if (empty($file['bf_file'])) return;
+
+    if (run_replace('board_attachment_shared', false, $file)) {
+        run_event('board_attachment_unlinked', $file);
+        return;
+    }
+    if (!$unlink_local) return;
+
+    $name = $file['bf_file'];
+    $path = G5_DATA_PATH.'/file/'.$file['bo_table'].'/'.str_replace('../', '', $name);
+    $path = run_replace('delete_file_path', $path, $file);
+    if (is_file($path)) @unlink($path);
+    if (preg_match("/\.({$config['cf_image_extension']})$/i", $name)) {
+        delete_board_thumbnail($file['bo_table'], $name);
+    }
+}
+
+function g5_delete_board_attachments($bo_table, $wr_id = null, $unlink_local = true)
+{
+    global $g5;
+
+    $where = "bo_table = '".sql_real_escape_string($bo_table)."'";
+    if ($wr_id !== null) $where .= ' AND wr_id = '.(int)$wr_id;
+
+    $result = sql_query("SELECT * FROM {$g5['board_file_table']} WHERE $where");
+    if (!$result || !sql_query("DELETE FROM {$g5['board_file_table']} WHERE $where")) return false;
+    while ($file = sql_fetch_array($result)) {
+        g5_unlink_board_attachment($file, $unlink_local);
+    }
+    return true;
+}
+
+function g5_copy_board_attachment_record($file, $sql, $show_error = G5_DISPLAY_SQL_ERROR)
+{
+    $insert = function () use ($sql, $show_error) {
+        return sql_query($sql, $show_error);
+    };
+    $result = run_replace('board_attachment_copy_record', null, $file, $insert);
+    return $result === null ? $insert() : $result;
+}

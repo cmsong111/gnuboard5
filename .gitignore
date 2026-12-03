@@ -1,5 +1,6 @@
 !.gitignore
 /.env
+/plugin/board-s3/vendor/
 /.htaccess
 data/
 test/

@@ -1,0 +1,15 @@
+{
+    "name": "gnuboard/board-s3",
+    "description": "S3 storage for Gnuboard board attachments",
+    "require": {
+        "php": ">=8.3",
+        "ext-simplexml": "*",
+        "aws/aws-sdk-php": "^3.0"
+    },
+    "config": {
+        "platform": {
+            "php": "8.3.0"
+        },
+        "sort-packages": true
+    }
+}

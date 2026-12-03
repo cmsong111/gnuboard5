@@ -491,7 +491,8 @@ function get_file($bo_table, $wr_id)
         $file[$no]['bf_content'] = $bf_content;
         $file[$no]['content'] = get_text($bf_content);
         //$file[$no]['view'] = view_file_link($row['bf_file'], $file[$no]['content']);
-        $file[$no]['view'] = view_file_link($row['bf_file'], $row['bf_width'], $row['bf_height'], $file[$no]['content']);
+        $image_url = run_replace('board_attachment_image_url', null, $row, array());
+        $file[$no]['view'] = view_file_link($row['bf_file'], $row['bf_width'], $row['bf_height'], $file[$no]['content'], $image_url);
         $file[$no]['file'] = $row['bf_file'];
         $file[$no]['image_width'] = $row['bf_width'] ? $row['bf_width'] : 640;
         $file[$no]['image_height'] = $row['bf_height'] ? $row['bf_height'] : 480;
@@ -1849,13 +1850,13 @@ function get_sideview($mb_id, $name='', $email='', $homepage='')
 
 
 // 파일을 보이게 하는 링크 (이미지, 플래쉬, 동영상)
-function view_file_link($file, $width, $height, $content='')
+function view_file_link($file, $width, $height, $content='', $image_url=null)
 {
     global $config, $board;
     global $g5;
     static $ids;
 
-    if (!$file) return;
+    if (!$file || $image_url === '') return;
 
     $ids++;
 
@@ -1872,6 +1873,11 @@ function view_file_link($file, $width, $height, $content='')
         $attr = ' width="'.$width.'" height="'.$height.'" ';
     else
         $attr = '';
+
+    if ($image_url !== null) {
+        $url = htmlspecialchars($image_url, ENT_QUOTES, 'UTF-8');
+        return '<a href="'.$url.'" target="_blank" class="view_image"><img src="'.$url.'" alt="'.$content.'" '.$attr.'></a>';
+    }
 
     if (preg_match("/\.({$config['cf_image_extension']})$/i", $file) && isset($board['bo_table'])) {
         $attr_href = run_replace('thumb_view_image_href', G5_BBS_URL.'/view_image.php?bo_table='.$board['bo_table'].'&amp;fn='.urlencode($file), $file, $board['bo_table'], $width, $height, $content);

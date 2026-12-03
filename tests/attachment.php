@@ -3,6 +3,7 @@
 namespace AttachmentTest;
 if (PHP_SAPI !== 'cli') exit;
 \define('_GNUBOARD_', true);
+\define('G5_TIME_YMDHIS', '2026-12-03 00:00:00');
 require dirname(__DIR__).'/lib/attachment.lib.php';
 // 운영 코드를 별도 namespace에서 실행하여 난수 오류와 충돌을 결정적으로 재현합니다.
 eval('namespace AttachmentTest; use \Exception;'.substr(file_get_contents(dirname(__DIR__).'/lib/attachment.lib.php'), 5));
@@ -46,6 +47,7 @@ mkdir($dir);
 mkdir($dir.'/file');
 mkdir($dir.'/file/test');
 mkdir($dir.'/qa');
+mkdir($dir.'/remote');
 \define('G5_DATA_PATH', $dir);
 \define('G5_DIR_PERMISSION', 0700);
 \define('G5_FILE_PERMISSION', 0600);
@@ -96,11 +98,26 @@ try {
     check(\g5_store_attachment($dir.'/tmp', 'a.jpg', $dir.'/qa') === false, '실제 HTTP 업로드가 아닌 파일 거부');
 
     // 실제 두 업로드 루프를 실행하여 삭제 체크를 함께 보낸 교체 실패를 검증합니다.
-    function sql_fetch($sql) { return array('bf_file'=>'legacy.jpg'); }
+    function sql_fetch($sql) { global $board_file; return $board_file; }
+    function sql_real_escape_string($value) { return addslashes($value); }
+    function sql_query($sql, $show_error = false) { global $write_fail; return !$write_fail; }
+    function get_sql_affected_rows() { return 1; }
     function get_file($table, $id) { return array('count'=>1); }
     function get_safe_filename($name) { return $name; }
     function clean_relative_paths($name) { return $name; }
-    function run_replace($event, $value) { return $value; }
+    function run_replace($event, $value, ...$args) {
+        global $dir, $mode;
+        if ($event === 'store_board_attachment' && $mode !== 'no_provider') {
+            $name = g5_store_attachment($args[0], $args[1], $dir.'/remote');
+            return $name === false ? false : array('file'=>'test/'.$name, 'storage'=>'gnuboard_s3');
+        }
+        if ($event === 'board_attachment_shared') return $args[0]['bf_storage'] === 'gnuboard_s3';
+        return $value;
+    }
+    function run_event($event, $file) {
+        global $dir;
+        if ($event === 'board_attachment_unlinked') unlink($dir.'/remote/'.basename($file['bf_file']));
+    }
     function delete_board_thumbnail($table, $name) { global $deleted_thumbnails; $deleted_thumbnails[] = $name; }
     function delete_qa_thumbnail($name) { global $deleted_thumbnails; $deleted_thumbnails[] = $name; }
     $w = 'u'; $bo_table = 'test'; $wr_id = 1; $is_admin = 'super';
@@ -108,16 +125,20 @@ try {
     $qaconfig = array('qa_upload_size'=>1000);
     $config = array('cf_image_extension'=>'jpg', 'cf_flash_extension'=>'swf');
     $g5 = array('board_file_table'=>'files');
+    $board_file = array('bf_no'=>0, 'bf_file'=>'legacy.jpg', 'bf_storage'=>'', 'bo_table'=>'test');
     $write = array('qa_file1'=>'legacy.jpg');
+    $write_fail = false;
     foreach (array('write_update.php'=>0, 'qawrite_update.php'=>1) as $route=>$index) {
         $folder = $index ? $dir.'/qa' : $dir.'/file/test';
+        $storage_dir = $index ? $folder : $dir.'/remote';
         file_put_contents($folder.'/legacy.jpg', '기존 이미지');
         $source = file_get_contents(dirname(__DIR__).'/bbs/'.$route);
         $start = strpos($source, '// 파일개수 체크');
-        $end = strpos($source, $index ? "if(\$w == '' || \$w == 'a' || \$w == 'r')" : '// 나중에 테이블에 저장하는 이유', $start);
-        foreach (array('throw', 'collision') as $mode) {
+        $end = strpos($source, $index ? "if(\$w == '' || \$w == 'a' || \$w == 'r')" : '// 업로드된 파일 내용에서', $start);
+        $failure_modes = $index ? array('throw', 'collision') : array('throw', 'collision', 'no_provider');
+        foreach ($failure_modes as $mode) {
             file_put_contents($dir.'/tmp', 'new');
-            $collision = $folder.'/'.bin2hex(str_repeat('a', 16)).'.txt';
+            $collision = $storage_dir.'/'.bin2hex(str_repeat('a', 16)).'.txt';
             file_put_contents($collision, '충돌 파일');
             $_FILES = array('bf_file'=>array('name'=>array($index=>'new.txt'), 'tmp_name'=>array($index=>$dir.'/tmp'), 'size'=>array($index=>3), 'error'=>array($index=>0)));
             $_POST = array('bf_file_del'=>array($index=>1));
@@ -128,24 +149,37 @@ try {
             check(count($deleted_thumbnails) === 0, $route.' 기존 썸네일 보존');
             check($file_upload_msg !== '', $route.' 실패 안내');
             unlink($collision);
+            if (!$index) check(count(glob($folder.'/*')) === 1, 'S3 실패 시 로컬에 새 첨부가 생기지 않음');
         }
         $mode = 'native';
+        if (!$index) {
+            $write_fail = true;
+            eval('namespace AttachmentTest;'.substr($source, $start, $end-$start));
+            check(file_get_contents($folder.'/legacy.jpg') === '기존 이미지', 'DB 저장 실패 시 기존 첨부 보존');
+            check(!is_file($storage_dir.'/'.basename($upload[0]['file'])) && $file_upload_msg !== '', 'DB 저장 실패 시 새 첨부 정리');
+            file_put_contents($dir.'/tmp', 'new');
+            $write_fail = false;
+        }
         eval('namespace AttachmentTest;'.substr($source, $start, $end-$start));
         $new_name = $upload[$index]['file'];
-        check($new_name !== '' && file_get_contents($folder.'/'.$new_name) === 'new', $route.' 새 파일 저장');
+        check($new_name !== '' && file_get_contents($storage_dir.'/'.basename($new_name)) === 'new', $route.' 새 파일 저장');
         check(!is_file($folder.'/legacy.jpg') && $deleted_thumbnails === array('legacy.jpg'), $route.' 교체 성공 시 기존 파일과 썸네일 삭제');
         check($upload[$index]['source'] === 'new.txt', $route.' 원본 다운로드 이름 보존');
         // 삭제만 요청한 경우에도 기존 저장 이름을 그대로 사용합니다.
         if ($index) $write['qa_file1'] = $new_name;
-        else rename($folder.'/'.$new_name, $folder.'/legacy.jpg');
+        else {
+            $board_file['bf_file'] = $new_name;
+            $board_file['bf_storage'] = 'gnuboard_s3';
+        }
         $_FILES['bf_file']['name'][$index] = '';
         eval('namespace AttachmentTest;'.substr($source, $start, $end-$start));
-        check($upload[$index]['del_check'] && count(glob($folder.'/*')) === 0, $route.' 삭제 전용 요청');
+        check($upload[$index]['del_check'] && count(glob($storage_dir.'/*')) === 0, $route.' 삭제 전용 요청');
     }
     echo "PASS: 난수 소스, 파일명, 충돌, 저장 실패 및 두 업로드 경로의 교체·삭제\n";
 } finally {
     foreach (glob($dir.'/qa/*') as $path) unlink($path);
     foreach (glob($dir.'/file/test/*') as $path) unlink($path);
+    foreach (glob($dir.'/remote/*') as $path) unlink($path);
     if (is_file($dir.'/tmp')) unlink($dir.'/tmp');
-    rmdir($dir.'/qa'); rmdir($dir.'/file/test'); rmdir($dir.'/file'); rmdir($dir);
+    rmdir($dir.'/qa'); rmdir($dir.'/file/test'); rmdir($dir.'/file'); rmdir($dir.'/remote'); rmdir($dir);
 }

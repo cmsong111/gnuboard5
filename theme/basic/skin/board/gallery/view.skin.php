@@ -140,35 +140,28 @@ add_stylesheet('<link rel="stylesheet" href="'.$board_skin_url.'/style.css">', 0
     </section>
 
     <?php
-    $cnt = 0;
-    if ($view['file']['count']) {
-        for ($i=0; $i<count($view['file']); $i++) {
-            if (isset($view['file'][$i]['source']) && $view['file'][$i]['source'] && !$view['file'][$i]['view'])
-                $cnt++;
-        }
-    }
-	?>
+    $attachments = array_filter($view['file'], function ($file) {
+        return !empty($file['source']);
+    });
+    ?>
 
-    <?php if($cnt) { ?>
+    <?php if ($attachments) { ?>
     <!-- 첨부파일 시작 { -->
     <section id="bo_v_file">
         <h2>첨부파일</h2>
         <ul>
         <?php
-        // 가변 파일
-        for ($i=0; $i<count($view['file']); $i++) {
-            if (isset($view['file'][$i]['source']) && $view['file'][$i]['source'] && !$view['file'][$i]['view']) {
+        foreach ($attachments as $attachment) {
          ?>
             <li>
                	<i class="fa fa-folder-open" aria-hidden="true"></i>
-                <a href="<?php echo $view['file'][$i]['href'];  ?>" class="view_file_download">
-                    <strong><?php echo $view['file'][$i]['source'] ?></strong> <?php echo $view['file'][$i]['content'] ?> (<?php echo $view['file'][$i]['size'] ?>)
+                <a href="<?php echo $attachment['href'];  ?>" class="view_file_download">
+                    <strong><?php echo get_text(stripslashes($attachment['source'])) ?></strong> <?php echo $attachment['content'] ?> (<?php echo $attachment['size'] ?>)
                 </a>
                 <br>
-                <span class="bo_v_file_cnt"><?php echo $view['file'][$i]['download'] ?>회 다운로드 | DATE : <?php echo $view['file'][$i]['datetime'] ?></span>
+                <span class="bo_v_file_cnt"><?php echo $attachment['download'] ?>회 다운로드 | DATE : <?php echo $attachment['datetime'] ?></span>
             </li>
         <?php
-            }
         }
          ?>
         </ul>

@@ -57,7 +57,9 @@ if ($member['mb_level'] < $board['bo_download_level']) {
 
 $filepath = G5_DATA_PATH.'/file/'.$bo_table.'/'.$file['bf_file'];
 $filepath = addslashes($filepath);
-$file_exist_check = (!is_file($filepath) || !file_exists($filepath)) ? false : true;
+$download_url = run_replace('board_attachment_download_url', null, $file);
+if ($download_url === false) alert('첨부파일을 가져올 수 없습니다.');
+$file_exist_check = $download_url !== null || is_file($filepath);
 
 if ( false === run_replace('download_file_exist_check', $file_exist_check, $file) ){
     alert('파일이 존재하지 않습니다.');
@@ -116,6 +118,13 @@ $original = rawurlencode($file['bf_source']);
 @include_once($board_skin_path.'/download.tail.skin.php');
 
 run_event('download_file_header', $file, $file_exist_check);
+
+if ($download_url !== null) {
+    header('Cache-Control: private, no-store');
+    header('Referrer-Policy: no-referrer');
+    header('Location: '.$download_url, true, 302);
+    exit;
+}
 
 if(preg_match("/msie/i", $_SERVER['HTTP_USER_AGENT']) && preg_match("/5\.5/", $_SERVER['HTTP_USER_AGENT'])) {
     header("content-type: doesn/matter");

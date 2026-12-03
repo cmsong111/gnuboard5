@@ -22,6 +22,15 @@ function get_list_thumbnail($bo_table, $wr_id, $thumb_width, $thumb_height, $is_
     $row = get_thumbnail_find_cache($bo_table, $wr_id, 'file');
 
     if (isset($row['bf_file']) && $row['bf_file']) {
+        $original = run_replace('board_attachment_image_url', null, $row, array());
+        if ($original !== null) {
+            $thumb = run_replace('board_attachment_image_url', null, $row, array(
+                'width' => (int)$thumb_width,
+                'height' => (int)$thumb_height,
+                'crop' => (int)$is_crop,
+            ));
+            return array('src' => $thumb, 'ori' => $original, 'alt' => get_text($row['bf_content']));
+        }
         $filename = $row['bf_file'];
         $filepath = G5_DATA_PATH.'/file/'.$bo_table;
         $alt = get_text($row['bf_content']);
