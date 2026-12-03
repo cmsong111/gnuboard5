@@ -1,0 +1,50 @@
+services:
+  web:
+    build: .devcontainer
+    command:
+      - sh
+      - -ec
+      - |
+        install -d -o www-data -g www-data -m 0755 /var/www/html/data
+        exec apache2-foreground
+    environment:
+      G5_DOMAIN: "http://127.0.0.1:${GNUBOARD_WEB_PORT:-8080}"
+      G5_SMTP: mailpit
+      G5_SMTP_PORT: "1025"
+    ports:
+      - "127.0.0.1:${GNUBOARD_WEB_PORT:-8080}:80"
+    volumes:
+      - .:/var/www/html
+      - gnuboard-data:/var/www/html/data
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+
+  db:
+    image: mariadb:11.8
+    environment:
+      MARIADB_DATABASE: gnuboard
+      MARIADB_USER: gnuboard
+      MARIADB_PASSWORD: gnuboard
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    ports:
+      - "127.0.0.1:${GNUBOARD_DB_PORT:-3306}:3306"
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - "127.0.0.1:${GNUBOARD_MAILPIT_PORT:-8025}:8025"
+
+volumes:
+  gnuboard-data:
+  db-data:

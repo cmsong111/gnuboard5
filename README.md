@@ -30,6 +30,30 @@
 
 5.6.44 이하 버전은 PHP 5.2.17 이상에서 동작합니다. 5.6.45부터는 PHP 7.0 이상이 필요합니다.
 
+## Docker 개발환경
+
+Docker와 Docker Compose가 실행 중인 상태에서 저장소 루트에서 다음 명령을 실행합니다.
+VS Code에서 Dev Containers 확장을 사용한다면 **Dev Containers: Reopen in Container**로 같은 환경을 열 수 있습니다.
+
+```bash
+docker compose up -d --build
+```
+
+| 서비스 | 이미지 | 접속 |
+|---|---|---|
+| 그누보드5 | `php:8.5-apache-trixie` 기반 | [http://127.0.0.1:8080](http://127.0.0.1:8080) |
+| MariaDB | `mariadb:11.8` | 호스트의 `127.0.0.1:3306`, Compose 내부의 `db:3306` |
+| Mailpit | `axllent/mailpit:v1.34.1` | [http://127.0.0.1:8025](http://127.0.0.1:8025), Compose 내부 SMTP `mailpit:1025` |
+
+PHP 이미지에는 DB 연결용 `mysqli`, 캡차와 썸네일용 GD, 이미지 회전 보정용 `exif`, 엑셀 처리용 `zip`, 일부 영카트 연동용 `soap`을 추가합니다. `mbstring`, OpenSSL, cURL, SimpleXML은 기본 이미지에 포함됩니다.
+
+처음 접속하면 **그누보드5 설치하기**를 누릅니다. DB 호스트는 `db`, 사용자·비밀번호·DB 이름은 각각 `gnuboard`를 입력하고 최고관리자 계정을 설정합니다. 앱의 SMTP와 메일 링크에 사용할 사이트 주소는 자동으로 설정됩니다. 설치 후 비밀번호 찾기 메일 등을 보내 Mailpit에서 확인할 수 있습니다.
+
+호스트 포트가 이미 사용 중이면 저장소 루트의 `.env`에 `GNUBOARD_WEB_PORT=8081`, `GNUBOARD_DB_PORT=3307`, `GNUBOARD_MAILPIT_PORT=8026`처럼 필요한 값만 지정한 뒤 다시 실행합니다.
+
+소스 수정은 컨테이너에 바로 반영됩니다. 설치 설정과 업로드 파일은 `gnuboard-data` 볼륨에, DB는 `db-data` 볼륨에 저장됩니다. `docker compose down`으로 종료해도 두 볼륨은 유지됩니다.
+PHP 8.5 계열의 최신 패치로 갱신하려면 `docker compose build --pull web`과 `docker compose up -d`를 차례대로 실행합니다.
+
 ## 설치
 
 ### 1. 내려받기

@@ -1,0 +1,9 @@
+{
+    "name": "그누보드5",
+    "dockerComposeFile": "../compose.yaml",
+    "service": "web",
+    "workspaceFolder": "/var/www/html",
+    "remoteUser": "developer",
+    "overrideCommand": false,
+    "shutdownAction": "stopCompose"
+}
