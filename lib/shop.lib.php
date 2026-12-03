@@ -1549,6 +1549,27 @@ function set_cart_id($direct)
 }
 
 
+// 로그인 직후 회원의 장바구니를 현재 세션에 복원한다.
+function shop_restore_login_cart($login_member, $return_url)
+{
+    global $g5, $member;
+
+    $member = $login_member;
+    cart_item_clean();
+    set_cart_id('');
+    $cart_id = sql_real_escape_string((string) get_session('ss_cart_id'));
+    $selection_condition = '';
+
+    // 주문서로 돌아갈 때는 최근에 선택한 상품을 유지한다.
+    if (strpos($return_url, 'orderform.php') !== false) {
+        $cutoff = date('Y-m-d H:i:s', strtotime('-1 hour', G5_SERVER_TIME));
+        $selection_condition = " AND ct_select_time < '{$cutoff}'";
+    }
+
+    sql_query("UPDATE {$g5['g5_shop_cart_table']} SET ct_select = '0' WHERE od_id = '{$cart_id}'{$selection_condition}");
+}
+
+
 // 상품 목록 : 관련 상품 출력
 function relation_item($it_id, $width, $height, $rows=3)
 {

@@ -1,10 +1,12 @@
 !.gitignore
 /.env
 /plugin/board-s3/vendor/
+/plugin/oidc/vendor/
 /.htaccess
 data/
 test/
-/tests/
+/tests/*
+!/tests/oidc.php
 /bin/
 sirgle/
 test.php

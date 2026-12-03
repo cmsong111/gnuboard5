@@ -15,6 +15,11 @@ RUN COMPOSER_ALLOW_SUPERUSER=1 composer --working-dir=/opt/gnuboard/board-s3 ins
     --no-dev --no-plugins --no-scripts --no-interaction --no-cache --prefer-dist
 ENV G5_ATTACHMENT_S3_AUTOLOAD=/opt/gnuboard/board-s3/vendor/autoload.php
 
+COPY plugin/oidc/composer.json plugin/oidc/composer.lock /opt/gnuboard/oidc/
+RUN COMPOSER_ALLOW_SUPERUSER=1 composer --working-dir=/opt/gnuboard/oidc install \
+    --no-dev --no-plugins --no-scripts --no-interaction --no-cache --prefer-dist
+ENV G5_OIDC_AUTOLOAD=/opt/gnuboard/oidc/vendor/autoload.php
+
 COPY .devcontainer/gnuboard.conf /etc/apache2/conf-available/gnuboard.conf
 COPY .devcontainer/uploads.ini /usr/local/etc/php/conf.d/99-gnuboard-uploads.ini
 RUN a2enmod rewrite && a2enconf gnuboard

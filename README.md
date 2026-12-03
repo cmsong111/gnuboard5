@@ -72,8 +72,8 @@ docker compose up -d --wait s3 keycloak
 
 - **S3**는 `gnuboard-dev` 버킷을 생성합니다. 기본 액세스 키는 `gnuboard-dev`, 비밀 키는 `gnuboard-dev-secret`입니다. SDK에는 SigV4와 경로 방식 주소 지정(path-style)을 설정합니다. 브라우저에서 사용할 서명 URL에는 호스트의 S3 주소를 사용합니다. 기본 브라우저 허용 출처는 그누보드 접속 주소입니다.
 - **SeaweedFS 파일 관리**는 읽기 전용 계정 `viewer`와 비밀번호 `gnuboard-dev-s3-viewer`로 로그인합니다. **Object Store → Buckets → gnuboard-dev**에서 `g5_attachments` 폴더를 찾을 수 있습니다. 관리 작업은 `admin` / `gnuboard-dev-s3-admin` 계정을 사용합니다. 포트와 비밀번호는 `.env`의 `GNUBOARD_S3_ADMIN_PORT`, `GNUBOARD_S3_VIEWER_PASSWORD`, `GNUBOARD_S3_ADMIN_PASSWORD`로 지정합니다.
-- **Keycloak** 최초 관리자 계정은 `admin`, 비밀번호는 `gnuboard-dev-admin`입니다. 관리 콘솔에서 개발용 realm과 OIDC 클라이언트를 등록할 수 있습니다. 브라우저가 사용하는 주소는 호스트 주소이며, PHP 컨테이너에서는 내부 주소로 OIDC 메타데이터를 조회할 수 있습니다.
-- 포트는 `.env`의 `GNUBOARD_S3_PORT`, `GNUBOARD_KEYCLOAK_PORT`로 지정합니다. 기본 버킷과 개발 자격 증명은 `GNUBOARD_S3_BUCKET`, `GNUBOARD_S3_ACCESS_KEY`, `GNUBOARD_S3_SECRET_KEY`, `GNUBOARD_KEYCLOAK_ADMIN`, `GNUBOARD_KEYCLOAK_PASSWORD`로 지정합니다. Keycloak 관리자 초기값은 새 데이터 볼륨의 첫 실행에 적용됩니다.
+- **Keycloak** 최초 관리자 계정은 `admin`, 비밀번호는 `gnuboard-dev-admin`입니다. 개발용 `gnuboard-dev` realm과 `gnuboard` 클라이언트를 처음 시작할 때 가져옵니다. [Keycloak SSO 설정과 사용법](plugin/oidc/README.md)을 참고하세요.
+- 포트는 `.env`의 `GNUBOARD_S3_PORT`, `GNUBOARD_KEYCLOAK_PORT`로 지정합니다. 기본 버킷과 개발 자격 증명은 `GNUBOARD_S3_BUCKET`, `GNUBOARD_S3_ACCESS_KEY`, `GNUBOARD_S3_SECRET_KEY`, `GNUBOARD_KEYCLOAK_ADMIN`, `GNUBOARD_KEYCLOAK_PASSWORD`로 지정합니다. Keycloak 관리자 초기값은 새 데이터 볼륨의 첫 실행에 적용됩니다. 그누보드에서 사용할 OIDC 클라이언트 정보는 **기본환경설정 → SNS → OIDC**에서 등록합니다.
 
 두 서비스 모두 로컬 개발용입니다. 객체는 `s3-data`에, Keycloak의 개발용 DB와 realm 설정은 `keycloak-data`에 보관합니다.
 

@@ -41,7 +41,7 @@
 
 ## 3. Keycloak OIDC
 
-- Keycloak을 첫 공급자로 지원한다. 서버 측 Authorization Code + PKCE를 사용하고 콜백의 `state`·`nonce`와 ID 토큰 서명·발급자·대상·만료를 검증한다. `iss`와 `sub`로 그누보드 회원을 연결한다. 기존 회원은 관리자 연결 또는 본인 확인을 거치고, 지정 그룹의 신규 회원에게만 자동 생성 옵션을 제공한다.
+- Keycloak을 첫 공급자로 지원한다. 서버 측 Authorization Code + PKCE를 사용하고 콜백의 `state`·`nonce`와 ID 토큰 서명·발급자·대상·만료를 검증한다. `iss`와 `sub`로 그누보드 회원을 연결한다. 기존 회원은 관리자 연결 또는 본인 확인을 거친다.
 - OIDC 인증 후 기존 회원 차단·탈퇴 검사와 PHP 세션 발급 절차를 재사용한다. 필요한 공통 로그인 로직이 기존 비밀번호 경로에 묶여 있으면 양쪽 경로에서 호출할 수 있게 추출한다.
 - 로컬·Keycloak 로그아웃과 연동 세션 종료를 검증한다. 토큰에서 읽은 그룹·역할의 재확인 주기를 설정해 부서 이동과 권한 회수를 반영한다. 최고관리자 권한은 그누보드에서 명시적으로 부여한다. [기존 로그인 처리](bbs/login_check.php#L43) · [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html) · [Keycloak 관리 가이드](https://www.keycloak.org/docs/latest/server_admin/index.html)
 

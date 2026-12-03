@@ -13,6 +13,7 @@ services:
       G5_DOMAIN: "http://127.0.0.1:${GNUBOARD_WEB_PORT:-8080}"
       G5_SMTP: mailpit
       G5_SMTP_PORT: "1025"
+      G5_OIDC_ALLOW_HTTP_DEV: "1"
       G5_ATTACHMENT_S3_BUCKET: "${GNUBOARD_S3_BUCKET:-gnuboard-dev}"
       G5_ATTACHMENT_S3_ENDPOINT: "http://s3:8333"
       G5_ATTACHMENT_S3_PUBLIC_ENDPOINT: "http://127.0.0.1:${GNUBOARD_S3_PORT:-8333}"
@@ -85,17 +86,19 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
-    command: ["start-dev"]
+    command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: "${GNUBOARD_KEYCLOAK_ADMIN:-admin}"
       KC_BOOTSTRAP_ADMIN_PASSWORD: "${GNUBOARD_KEYCLOAK_PASSWORD:-gnuboard-dev-admin}"
       KC_HOSTNAME: "http://127.0.0.1:${GNUBOARD_KEYCLOAK_PORT:-8081}"
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HEALTH_ENABLED: "true"
+      GNUBOARD_DEV_URL: "http://127.0.0.1:${GNUBOARD_WEB_PORT:-8080}"
     ports:
       - "127.0.0.1:${GNUBOARD_KEYCLOAK_PORT:-8081}:8080"
     volumes:
       - keycloak-data:/opt/keycloak/data
+      - ./.devcontainer/gnuboard-dev-realm.json:/opt/keycloak/data/import/gnuboard-dev-realm.json:ro
     healthcheck:
       test:
         - CMD

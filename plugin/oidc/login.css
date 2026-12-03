@@ -1,0 +1,62 @@
+.oidc-login-option {
+    max-width: 22rem;
+    margin: 12px auto 0;
+}
+
+#ol_before .oidc-login-option {
+    max-width: none;
+}
+
+#mb_login .mbskin_box #sns_login {
+    padding-inline: 35px;
+}
+
+.oidc-login-button {
+    display: flex;
+    width: 100%;
+    min-height: 42px;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    margin: 0 0 5px;
+    padding: 0 12px 0 0;
+    border: 1px solid #c7d6eb;
+    border-radius: 4px;
+    background: #f3f7fd;
+    color: #173c70;
+    font-weight: 700;
+    line-height: 1.4;
+    text-align: left;
+    text-decoration: none;
+}
+
+.oidc-login-symbol {
+    display: grid;
+    min-height: 40px;
+    flex: 0 0 40px;
+    place-items: center;
+    border-right: 1px solid #c7d6eb;
+    font-size: 15px;
+}
+
+.oidc-login-symbol img {
+    object-fit: contain;
+}
+
+.oidc-login-label {
+    min-width: 0;
+    padding-block: 6px;
+    overflow-wrap: anywhere;
+}
+
+.oidc-login-button:hover {
+    border-color: #9db5d7;
+    background: #e7effb;
+    color: #173c70;
+    text-decoration: none;
+}
+
+.oidc-login-button:focus-visible {
+    outline: 2px solid #3269ad;
+    outline-offset: 2px;
+}

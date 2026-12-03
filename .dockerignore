@@ -10,3 +10,7 @@ plugin/**
 plugin/board-s3/**
 !plugin/board-s3/composer.json
 !plugin/board-s3/composer.lock
+!plugin/oidc/
+plugin/oidc/**
+!plugin/oidc/composer.json
+!plugin/oidc/composer.lock

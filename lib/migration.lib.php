@@ -32,6 +32,7 @@ function g5_migration_replace_placeholders($sql)
     $fallbacks = array(
         'abuse_rate_table' => G5_TABLE_PREFIX . 'abuse_rate',
         'member_auto_login_table' => G5_TABLE_PREFIX . 'member_auto_login',
+        'oidc_identity_table' => G5_TABLE_PREFIX . 'oidc_identity',
         'g5_shop_cart_table' => $shop_prefix . 'cart',
         'g5_shop_item_table' => $shop_prefix . 'item',
         'g5_shop_order_table' => $shop_prefix . 'order',

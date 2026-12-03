@@ -317,6 +317,7 @@ CREATE TABLE IF NOT EXISTS `g5_config` (
   `cf_googl_shorturl_apikey` varchar(50) NOT NULL DEFAULT '',
   `cf_social_login_use` tinyint(4) NOT NULL DEFAULT '0',
   `cf_social_servicelist` varchar(255) NOT NULL DEFAULT '',
+  `cf_oidc_settings` text NULL,
   `cf_payco_clientid` varchar(100) NOT NULL DEFAULT '',
   `cf_payco_secret` varchar(100) NOT NULL DEFAULT '',
   `cf_facebook_appid` varchar(100) NOT NULL,
@@ -578,6 +579,23 @@ CREATE TABLE IF NOT EXISTS `g5_member_auto_login` (
   KEY `mb_id` (`mb_id`),
   KEY `al_expire` (`al_expire`)
 ) ENGINE=MyISAM  DEFAULT CHARSET=utf8;
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `g5_oidc_identity`
+--
+
+CREATE TABLE IF NOT EXISTS `g5_oidc_identity` (
+  `identity_id` bigint unsigned NOT NULL auto_increment,
+  `issuer` varbinary(255) NOT NULL,
+  `subject` varbinary(255) NOT NULL,
+  `mb_no` int(11) NOT NULL,
+  `linked_at` datetime NOT NULL,
+  PRIMARY KEY (`identity_id`),
+  UNIQUE KEY `issuer_subject` (`issuer`, `subject`),
+  UNIQUE KEY `issuer_member` (`issuer`, `mb_no`),
+  KEY `member` (`mb_no`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 -- --------------------------------------------------------
 
 --

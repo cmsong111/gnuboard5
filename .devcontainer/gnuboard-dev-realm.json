@@ -1,0 +1,29 @@
+{
+  "realm": "gnuboard-dev",
+  "displayName": "그누보드 개발환경",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "bruteForceProtected": true,
+  "clients": [
+    {
+      "clientId": "gnuboard",
+      "name": "그누보드5",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "gnuboard-dev-oidc-secret",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["${GNUBOARD_DEV_URL}/plugin/oidc/callback.php"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "id.token.signed.response.alg": "RS256",
+        "post.logout.redirect.uris": "${GNUBOARD_DEV_URL}/"
+      }
+    }
+  ]
+}

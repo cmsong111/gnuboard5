@@ -2,6 +2,8 @@
 define('G5_CERT_IN_PROG', true);
 include_once('./_common.php');
 
+$provider_logout_url = run_replace('member_logout_provider_url', '', $member);
+
 if(function_exists('social_provider_logout')){
     social_provider_logout();
 }
@@ -56,4 +58,4 @@ if ($url) {
 
 run_event('member_logout', $link);
 
-goto_url($link);
+goto_url($provider_logout_url ?: $link);

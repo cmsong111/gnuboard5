@@ -1,0 +1,10 @@
+{
+    "name": "gnuboard/oidc",
+    "description": "OpenID Connect client for GNUBoard 5",
+    "require": {
+        "php": "^8.0",
+        "ext-curl": "*",
+        "ext-openssl": "*",
+        "firebase/php-jwt": "^7.2.2"
+    }
+}

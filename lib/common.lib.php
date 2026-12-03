@@ -5422,6 +5422,24 @@ function g5_tls_http_post($url, $body, $headers=array(), $connect_timeout=10, $t
     return (string) $response;
 }
 
+function g5_start_member_login_session($member, $delete_old_session = false)
+{
+    if ($delete_old_session || !(defined('SKIP_SESSION_REGENERATE_ID') && SKIP_SESSION_REGENERATE_ID)) {
+        $regenerated = session_regenerate_id($delete_old_session);
+        if ($delete_old_session && !$regenerated) {
+            return false;
+        }
+        if (function_exists('session_start_samesite')) {
+            session_start_samesite();
+        }
+    }
+
+    set_session('ss_mb_id', $member['mb_id']);
+    generate_mb_key($member);
+    update_auth_session_token($member['mb_datetime']);
+    return true;
+}
+
 function check_auth_session_token($str=''){
     if (get_session('ss_mb_token_key') === get_token_encryption_key($str)) {
         return true;

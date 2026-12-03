@@ -1072,6 +1072,11 @@ if ($config['cf_sms_use'] && $config['cf_icode_id'] && $config['cf_icode_pw']) {
                 </tbody>
             </table>
         </div>
+        <?php
+        if (function_exists('g5_oidc_settings')) {
+            require G5_PLUGIN_PATH . '/oidc/admin.form.php';
+        }
+        ?>
     </section>
 
 
@@ -1249,6 +1254,14 @@ if ($config['cf_sms_use'] && $config['cf_icode_id'] && $config['cf_icode_pw']) {
     </div>
 
 </form>
+
+<?php if (function_exists('g5_oidc_settings') && array_key_exists('cf_oidc_settings', $config)) { ?>
+    <?php // SNS 영역의 OIDC 입력과 저장 버튼이 이 별도 폼을 사용한다. ?>
+    <form id="foidcconfig" action="<?php echo G5_ADMIN_URL; ?>/oidc_config_update.php" method="post">
+        <input type="hidden" name="token" value="<?php echo get_admin_token(); ?>">
+        <input type="hidden" name="revision" value="<?php echo hash('sha256', (string) $config['cf_oidc_settings']); ?>">
+    </form>
+<?php } ?>
 
 <script>
     $(function() {
